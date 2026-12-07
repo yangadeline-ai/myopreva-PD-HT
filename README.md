@@ -1,5 +1,8 @@
 # filmcut: MyoPREVA film cutting frame designer
 
+> **MyoPREVA Cutter**, the Windows store app that drives the CUTTER-KX5-390C, is in
+> [`myopreva_app/`](myopreva_app); see [docs/MyoPREVA-Cutter.md](docs/MyoPREVA-Cutter.md).
+
 Makes cutter files (SVG, DXF, PLT) that cut a spectacle frame's lens shapes
 out of a pre-printed MyoPREVA film sheet, positioned so that **each film
 centre lands on the wearer's pupil** rather than on the lens's geometric

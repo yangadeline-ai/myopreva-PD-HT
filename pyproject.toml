@@ -14,12 +14,16 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+# desktop app (MyoPREVA Cutter); pywebview is only needed for the native window on Windows
+app = ["pyserial>=3.5", "pywebview>=5.0; sys_platform == 'win32'"]
 
 [project.scripts]
 filmcut = "filmcut.cli:main"
+myopreva-cutter = "myopreva_app.main:main"
 
 [tool.setuptools]
-packages = ["filmcut"]
+packages = ["filmcut", "myopreva_app"]
 
 [tool.setuptools.package-data]
 filmcut = ["data/*.json", "data/traces/*", "static/*"]
+myopreva_app = ["static/*"]

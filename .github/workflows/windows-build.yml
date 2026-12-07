@@ -1,0 +1,98 @@
+name: Windows build
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # omaconvert lives in the private Converting-OMA-files repository. Add a repository secret
+      # OMACONVERT_TOKEN: a fine-grained token with read-only "Contents" access to that repository.
+      - name: Check out omaconvert (private)
+        uses: actions/checkout@v4
+        with:
+          repository: yangadeline-ai/Converting-OMA-files
+          ref: claude/oma-to-plt-svg-converter-5rr2fd
+          token: ${{ secrets.OMACONVERT_TOKEN }}
+          path: omaconvert-src
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ./omaconvert-src
+          pip install --no-deps .
+          pip install "pyserial>=3.5" "pywebview>=5.0" pytest pyinstaller
+
+      - name: Tests (Windows)
+        run: python -m pytest tests -q
+
+      - name: Build app folder (PyInstaller)
+        run: pyinstaller packaging/myopreva_cutter.spec --noconfirm
+
+      - name: Smoke test the frozen app (local service starts and answers)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\MyoPREVA Cutter\MyoPREVA Cutter.exe" -ArgumentList "--serve","--port","8799","--token","ci" -PassThru
+          Start-Sleep -Seconds 8
+          $r = Invoke-RestMethod -Uri "http://127.0.0.1:8799/api/state" -Headers @{ "X-App-Token" = "ci" }
+          Write-Host "version $($r.version), frames $((Invoke-RestMethod -Uri 'http://127.0.0.1:8799/api/frames' -Headers @{ 'X-App-Token' = 'ci' }).frames.Count)"
+          $body = '{"source":{"kind":"catalogue","frame_id":"generic-panto-50-20"},"pd_right":32,"pd_left":32,"height_right":20,"height_left":20}'
+          $pv = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8799/api/preview" -Headers @{ "X-App-Token" = "ci" } -ContentType "application/json" -Body $body
+          if (-not $pv.can_cut) { throw "preview failed" }
+          Stop-Process -Id $p.Id
+
+      - name: Fetch bundled drivers (best effort)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $d = "packaging\drivers"
+          try {
+            Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "$d\MicrosoftEdgeWebview2Setup.exe" -UseBasicParsing
+          } catch { Write-Warning "WebView2 bootstrapper not downloaded: $_" }
+          try {
+            $page = Invoke-WebRequest -Uri "https://ftdichip.com/drivers/vcp-drivers/" -UseBasicParsing -UserAgent "Mozilla/5.0"
+            $link = ($page.Links | Where-Object { $_.href -match "CDM.*Setup.*\.(zip|exe)$" } | Select-Object -First 1).href
+            if (-not $link) { throw "setup link not found on the FTDI page" }
+            if ($link -notmatch "^https?://") { $link = "https://ftdichip.com$link" }
+            Write-Host "FTDI driver: $link"
+            if ($link -match "\.zip$") {
+              Invoke-WebRequest -Uri $link -OutFile "ftdi.zip" -UseBasicParsing -UserAgent "Mozilla/5.0"
+              Expand-Archive "ftdi.zip" -DestinationPath "ftdi" -Force
+              $exe = Get-ChildItem "ftdi" -Recurse -Filter "*.exe" | Select-Object -First 1
+              Copy-Item $exe.FullName "$d\FTDI_CDM_Setup.exe"
+            } else {
+              Invoke-WebRequest -Uri $link -OutFile "$d\FTDI_CDM_Setup.exe" -UseBasicParsing -UserAgent "Mozilla/5.0"
+            }
+          } catch { Write-Warning "FTDI driver not bundled: $_" }
+          Get-ChildItem $d
+
+      - name: Chinese installer language file
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { choco install innosetup -y --no-progress; $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          $langDir = Join-Path (Split-Path $iscc) "Languages"
+          $src = Get-ChildItem $langDir -Recurse -Filter "ChineseSimplified.isl" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($src) { Copy-Item $src.FullName "packaging\ChineseSimplified.isl" }
+          else { Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl" -OutFile "packaging\ChineseSimplified.isl" -UseBasicParsing }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: '& $env:ISCC packaging\installer.iss'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyoPREVA-Cutter-Setup
+          path: dist/MyoPREVA-Cutter-Setup-*.exe
+          if-no-files-found: error

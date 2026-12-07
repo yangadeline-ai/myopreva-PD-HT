@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-token" content="__APP_TOKEN__">
+<title>MyoPREVA Cutter</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="/logo.png" alt="MyoPREVA" class="logo">
+    <h1 class="tagline" data-i18n="tagline">Fit the Right Frame. Support Long-Term Eye Health.</h1>
+  </div>
+  <nav class="topnav">
+    <button class="navbtn" id="nav-fit" data-screen="fit"><span class="ico" data-icon="glasses"></span><span data-i18n="nav.fit">Fitting</span></button>
+    <button class="navbtn" id="nav-history" data-screen="history"><span class="ico" data-icon="history"></span><span data-i18n="nav.history">History</span></button>
+    <button class="navbtn" id="nav-settings" data-screen="settings"><span class="ico" data-icon="settings"></span><span data-i18n="nav.settings">Settings</span></button>
+    <div class="langswitch" role="group" aria-label="Language">
+      <button data-lang="en">EN</button><button data-lang="zh">中文</button>
+    </div>
+  </nav>
+  <svg class="wave" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="wg1" x1="0" x2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#7cc4f5"/></linearGradient>
+      <linearGradient id="wg2" x1="0" x2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#2f8fe0"/></linearGradient>
+    </defs>
+    <path d="M120,0 C260,10 330,95 600,70 L600,0 Z" fill="url(#wg1)" opacity="0.65"/>
+    <path d="M300,0 C390,20 430,60 600,30 L600,0 Z" fill="url(#wg2)" opacity="0.55"/>
+  </svg>
+</header>
+
+<main>
+  <!-- ======================= FIT (mockup) ======================= -->
+  <section class="screen" id="screen-fit">
+    <div class="fit-grid">
+      <div class="card photo-card">
+        <div class="card-h" data-i18n="photo.title">Patient Photo</div>
+        <div class="photo-stage" id="photo-stage">
+          <div class="photo-empty" id="photo-empty">
+            <span class="ico big" data-icon="user"></span>
+            <p data-i18n="photo.empty">Drop a patient photo here, or</p>
+            <label class="btn btn-ghost"><span class="ico" data-icon="upload"></span><span data-i18n="photo.choose">Choose photo</span>
+              <input type="file" id="photo-input" accept="image/*" hidden></label>
+          </div>
+          <img id="photo-img" alt="" hidden draggable="false">
+          <div class="guide guide-v" id="guide-v" hidden><span></span></div>
+          <div class="guide guide-h" id="guide-h" hidden><span></span></div>
+          <svg class="marks" id="marks"></svg>
+          <div class="measure-bar" id="measure-bar" hidden>
+            <span class="step-no" id="measure-step-no"></span><span id="measure-step"></span>
+            <button class="link" id="measure-undo" data-i18n="pm.undo">Undo</button>
+            <button class="link" id="measure-cancel" data-i18n="pm.cancel">Cancel</button>
+          </div>
+          <div class="measure-result" id="measure-result" hidden>
+            <table><tr><th></th><th data-i18n="meas.right">RIGHT (R)</th><th data-i18n="meas.left">LEFT (L)</th></tr>
+              <tr><td>PD</td><td id="pm-pdr"></td><td id="pm-pdl"></td></tr>
+              <tr><td>HT</td><td id="pm-htr"></td><td id="pm-htl"></td></tr></table>
+            <div class="small muted" id="pm-scale"></div>
+            <div class="row"><button class="btn btn-soft" id="pm-redo" data-i18n="pm.redo">Redo</button><button class="btn btn-primary" id="pm-apply" data-i18n="pm.apply">Use these values</button></div>
+          </div>
+        </div>
+        <div class="photo-tools">
+          <button class="tool" id="ph-zoom-in" data-tip="photo.zoomIn"><span class="ico" data-icon="zoomIn"></span></button>
+          <button class="tool" id="ph-zoom-out" data-tip="photo.zoomOut"><span class="ico" data-icon="zoomOut"></span></button>
+          <span class="sep"></span>
+          <button class="tool" id="ph-fit" data-tip="photo.fit"><span class="ico" data-icon="focus"></span></button>
+          <span class="sep"></span>
+          <button class="tool" id="ph-rot-cw" data-tip="photo.rotCw"><span class="ico" data-icon="rotCw"></span></button>
+          <button class="tool" id="ph-rot-ccw" data-tip="photo.rotCcw"><span class="ico" data-icon="rotCcw"></span></button>
+          <span class="sep"></span>
+          <button class="tool" id="ph-guides" data-tip="photo.guides"><span class="ico" data-icon="crosshair"></span></button>
+          <button class="tool tool-wide" id="ph-measure" data-tip="pm.tip"><span class="ico" data-icon="ruler"></span><span data-i18n="pm.measure">Measure PD/HT</span></button>
+          <label class="tool" data-tip="photo.replace"><span class="ico" data-icon="image"></span><input type="file" id="photo-input2" accept="image/*" hidden></label>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="card meas-card">
+          <div class="card-h"><span data-i18n="meas.title">Patient Measurements</span>
+            <div class="seg seg-h" id="eye-mode">
+              <button data-mode="mono" data-i18n="meas.perEye">Per eye</button>
+              <button data-mode="bino" data-i18n="meas.bothEyes">Both eyes</button>
+            </div>
+          </div>
+          <div class="meas-body">
+            <div class="meas-row">
+              <div class="meas-fields">
+                <div class="lbl"><span data-i18n="meas.pd">PD (Pupillary Distance)</span>
+                  <span class="info" tabindex="0" data-tipk="meas.pdInfo"><span class="ico" data-icon="info"></span></span></div>
+                <div class="pair" id="pd-pair"></div>
+              </div>
+              <div class="illus" aria-hidden="true">
+                <svg viewBox="0 0 230 90" class="eyes">
+                  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d5fc4"/></marker></defs>
+                  <line x1="50" y1="8" x2="50" y2="36" stroke="#1d5fc4" stroke-width="1.2"/><line x1="180" y1="8" x2="180" y2="36" stroke="#1d5fc4" stroke-width="1.2"/>
+                  <line x1="53" y1="18" x2="177" y2="18" stroke="#1d5fc4" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+                  <text x="115" y="12" text-anchor="middle" class="svgt">PD</text>
+                  <g transform="translate(50 58)"><path d="M-34,0 Q0,-26 34,0 Q0,22 -34,0Z" fill="#fff" stroke="#24324a" stroke-width="2.2"/><circle r="12" fill="#3f78c9"/><circle r="5.5" fill="#0d1b30"/><circle cx="3.5" cy="-4" r="2.4" fill="#fff"/><path d="M-36,-14 Q0,-34 36,-16" fill="none" stroke="#4a3b33" stroke-width="4" stroke-linecap="round"/></g>
+                  <g transform="translate(180 58)"><path d="M-34,0 Q0,-26 34,0 Q0,22 -34,0Z" fill="#fff" stroke="#24324a" stroke-width="2.2"/><circle r="12" fill="#3f78c9"/><circle r="5.5" fill="#0d1b30"/><circle cx="3.5" cy="-4" r="2.4" fill="#fff"/><path d="M-36,-16 Q0,-34 36,-14" fill="none" stroke="#4a3b33" stroke-width="4" stroke-linecap="round"/></g>
+                </svg>
+              </div>
+            </div>
+            <div class="meas-row">
+              <div class="meas-fields">
+                <div class="lbl"><span data-i18n="meas.ht">HT (Fitting Height)</span>
+                  <span class="info" tabindex="0" data-tipk="meas.htInfo"><span class="ico" data-icon="info"></span></span></div>
+                <div class="pair" id="ht-pair"></div>
+              </div>
+              <div class="illus" aria-hidden="true">
+                <svg viewBox="0 0 230 110" class="head">
+                  <path d="M150,20 C150,4 120,-2 104,6 C82,16 78,40 84,58 C88,70 86,84 80,98 L128,104 C126,94 128,88 134,86 C142,84 146,80 146,74 L150,72 C154,71 153,67 151,64 L156,60 C158,58 157,55 154,52 C154,46 156,40 154,34 Z" fill="#f5d2b8" stroke="#c99a7a" stroke-width="1.5"/>
+                  <path d="M150,22 C144,2 112,-4 94,10 C72,28 76,64 72,80 C70,92 76,104 84,106 C86,90 86,70 92,56 C96,64 104,60 106,52 C116,40 132,36 150,22Z" fill="#6b4a3a"/>
+                  <circle cx="141" cy="44" r="2.6" fill="#1f2c40"/>
+                  <line x1="134" y1="44" x2="196" y2="44" stroke="#1d5fc4" stroke-dasharray="3 3" stroke-width="1"/>
+                  <line x1="140" y1="74" x2="196" y2="74" stroke="#1d5fc4" stroke-dasharray="3 3" stroke-width="1"/>
+                  <line x1="188" y1="47" x2="188" y2="71" stroke="#1d5fc4" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+                  <text x="206" y="63" class="svgt">HT</text>
+                </svg>
+              </div>
+            </div>
+            <div class="field-msg" id="meas-msg"></div>
+          </div>
+        </div>
+
+        <div class="card frame-card">
+          <div class="card-h" data-i18n="frame.title">Frame Selection</div>
+          <div class="frame-body">
+            <div class="radios" id="src-radios">
+              <label class="radio"><input type="radio" name="src" value="catalogue" checked><span class="dot"></span><span data-i18n="frame.library">From Library</span></label>
+              <label class="radio"><input type="radio" name="src" value="file"><span class="dot"></span><span data-i18n="frame.upload">Upload Shape</span></label>
+              <label class="radio"><input type="radio" name="src" value="shape"><span class="dot"></span><span data-i18n="frame.standard">Standard Size</span></label>
+            </div>
+
+            <div class="src-pane" data-pane="catalogue">
+              <div class="lbl" data-i18n="frame.model">Frame Model</div>
+              <div class="combo" id="frame-combo">
+                <button class="combo-btn" id="frame-combo-btn" type="button">
+                  <span class="ico glasses-ico" data-icon="glasses"></span>
+                  <span id="frame-combo-label" data-i18n="frame.pick">Choose a frame</span>
+                  <span class="ico chev" data-icon="chevDown"></span>
+                </button>
+                <div class="combo-pop" id="frame-combo-pop" hidden>
+                  <input type="search" id="frame-search" data-i18n-ph="frame.search" placeholder="Search model, brand or shape">
+                  <ul id="frame-options"></ul>
+                </div>
+              </div>
+              <div class="frame-row">
+                <div class="frame-thumb" id="frame-thumb"><span class="muted" data-i18n="frame.none">No frame chosen</span></div>
+                <button class="btn btn-soft browse" id="browse-btn"><span class="ico" data-icon="folder"></span><span data-i18n="frame.browse">Browse Frames</span></button>
+              </div>
+            </div>
+
+            <div class="src-pane" data-pane="file" hidden>
+              <label class="dropzone" id="shape-drop">
+                <input type="file" id="shape-input" accept=".oma,.OMA,.svg,.plt,.hpgl" hidden>
+                <span class="ico big" data-icon="upload"></span>
+                <span data-i18n="frame.dropShape">Drop a tracer file (.OMA, .svg, .plt) or click to choose</span>
+              </label>
+              <div class="frame-row">
+                <div class="frame-thumb" id="file-thumb"><span class="muted" data-i18n="frame.noFile">No file loaded</span></div>
+                <div class="file-meta"><div id="file-name" class="strong"></div><div id="file-size" class="muted"></div>
+                  <div id="watch-badge" class="badge" hidden><span class="ico" data-icon="eye"></span><span data-i18n="frame.watching">Watching tracer folder</span></div></div>
+              </div>
+            </div>
+
+            <div class="src-pane" data-pane="shape" hidden>
+              <div class="std-grid">
+                <div><div class="lbl" data-i18n="frame.shape">Shape</div><select id="std-shape"></select></div>
+                <div><div class="lbl" data-i18n="frame.eye">Eye (A)</div><div class="spin sm" id="std-eye"></div></div>
+                <div><div class="lbl" data-i18n="frame.bridge">Bridge (DBL)</div><div class="spin sm" id="std-bridge"></div></div>
+                <div><div class="lbl" data-i18n="frame.lensHeight">Lens height (B)</div><div class="spin sm" id="std-lh"></div></div>
+              </div>
+              <div class="frame-row"><div class="frame-thumb" id="std-thumb"></div><div class="muted small" data-i18n="frame.stdHint">Lens height is optional; leave it blank to use the shape's usual proportions.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-outline" id="reset-btn"><span class="ico" data-icon="reset"></span><span data-i18n="btn.reset">Reset</span></button>
+          <button class="btn btn-primary" id="next-btn"><span data-i18n="btn.next">Next</span><span class="ico" data-icon="arrowRight"></span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= PREVIEW & CUT ======================= -->
+  <section class="screen" id="screen-cut" hidden>
+    <div class="cut-grid">
+      <div class="card preview-card">
+        <div class="card-h"><span data-i18n="cut.preview">Film Preview</span><span class="hsub" id="sheet-dims">193.1 × 110 mm</span></div>
+        <div class="alert" id="cut-alert" hidden><span class="ico" data-icon="alert"></span><div id="cut-alert-text"></div></div>
+        <div class="preview-wrap" id="preview-wrap"></div>
+        <div class="legend">
+          <span><i class="lg lg-film"></i><span data-i18n="cut.lgFilm">72 mm film circle</span></span>
+          <span><i class="lg lg-pupil"></i><span data-i18n="cut.lgPupil">Pupil (film centre)</span></span>
+          <span><i class="lg lg-cut"></i><span data-i18n="cut.lgCut">Cut line</span></span>
+          <span><i class="lg lg-over"></i><span data-i18n="cut.lgOver">Outside film</span></span>
+        </div>
+      </div>
+      <div class="side-col">
+        <div class="card">
+          <div class="card-h" data-i18n="cut.job">Job</div>
+          <div class="job-body">
+            <div class="two">
+              <div><div class="lbl" data-i18n="cut.order">Order No.</div><input type="text" id="order-no" maxlength="40"></div>
+              <div><div class="lbl" data-i18n="cut.offset">Cut offset (mm)</div><div class="spin sm" id="cut-offset"></div></div>
+            </div>
+            <div class="lbl" data-i18n="cut.notes">Notes</div><input type="text" id="notes" maxlength="200">
+            <table class="summary" id="job-summary"></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h" data-i18n="cut.cutter">Cutter</div>
+          <div class="cutter-body">
+            <button class="btn btn-primary btn-xl" id="cut-btn"><span class="ico" data-icon="scissors"></span><span data-i18n="cut.start">Start cutting</span></button>
+            <div class="two">
+              <button class="btn btn-soft" id="dry-btn"><span class="ico" data-icon="move"></span><span data-i18n="cut.dry">Dry run (knife up)</span></button>
+              <button class="btn btn-soft" id="usb-btn"><span class="ico" data-icon="usb"></span><span data-i18n="cut.usb">Export to USB drive</span></button>
+            </div>
+            <div class="status" id="send-status" hidden>
+              <div class="status-line"><span id="send-text"></span><button class="link" id="cancel-btn" data-i18n="cut.cancel">Stop</button></div>
+              <div class="bar"><i id="send-bar"></i></div>
+            </div>
+            <p class="muted small" data-i18n="cut.note">Speed and blade pressure are set on the cutter's panel. The cutter reports no status, so "Commands sent" means the PC finished sending.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" id="back-btn"><span class="ico" data-icon="arrowLeft"></span><span data-i18n="btn.back">Back</span></button>
+          <button class="btn btn-outline" id="new-btn"><span class="ico" data-icon="plus"></span><span data-i18n="btn.newJob">New job</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= HISTORY ======================= -->
+  <section class="screen" id="screen-history" hidden>
+    <div class="card full">
+      <div class="card-h"><span data-i18n="hist.title">Cut History</span></div>
+      <div class="hist-tools">
+        <div class="searchbox"><span class="ico" data-icon="search"></span><input type="search" id="hist-q" data-i18n-ph="hist.search" placeholder="Search order no., frame, notes or date"></div>
+      </div>
+      <div class="table-wrap"><table class="grid" id="hist-table">
+        <thead><tr><th data-i18n="hist.time">Time</th><th data-i18n="hist.order">Order No.</th><th data-i18n="hist.frame">Frame</th>
+          <th>PD R / L</th><th>HT R / L</th><th data-i18n="hist.channel">Channel</th><th data-i18n="hist.status">Status</th><th></th></tr></thead>
+        <tbody></tbody></table>
+        <div class="empty muted" id="hist-empty" hidden data-i18n="hist.empty">No jobs yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= SETTINGS ======================= -->
+  <section class="screen" id="screen-settings" hidden>
+    <div class="settings-grid">
+      <div class="card">
+        <div class="card-h" data-i18n="set.cutter">Cutter connection</div>
+        <div class="pad">
+          <div class="lbl" data-i18n="set.port">Port</div>
+          <div class="row"><select id="port-select"></select>
+            <button class="btn btn-soft" id="port-refresh"><span class="ico" data-icon="refresh"></span></button>
+            <button class="btn btn-soft" id="port-test" data-i18n="set.test">Test connection</button></div>
+          <p class="muted small" data-i18n="set.portHint">Auto finds the cutter's FTDI USB serial port (VID 0403, PID 6001).</p>
+          <div id="port-result" class="small"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h" data-i18n="set.watch">Tracer folder</div>
+        <div class="pad">
+          <label class="switch"><input type="checkbox" id="watch-on"><span class="track"></span><span data-i18n="set.watchOn">Load new .OMA files automatically</span></label>
+          <div class="lbl" data-i18n="set.folder">Folder</div>
+          <div class="row"><input type="text" id="watch-folder" placeholder="C:\Tracer\Export">
+            <button class="btn btn-soft" id="watch-browse" data-i18n="set.browse">Browse…</button></div>
+          <div class="row"><button class="btn btn-primary" id="watch-save" data-i18n="set.save">Save</button><span id="watch-state" class="small muted"></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h" data-i18n="set.about">About</div>
+        <div class="pad small"><div><b>MyoPREVA Cutter</b> <span id="app-version"></span></div>
+          <div class="muted" data-i18n="set.aboutText">Film sheet 193.1 × 110 mm, two 72 mm film circles 79.5 mm apart. HPGL 40 units/mm.</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Browse frames -->
+<div class="modal" id="browse-modal" hidden>
+  <div class="modal-card wide">
+    <div class="card-h"><span data-i18n="frame.browse">Browse Frames</span><button class="x" data-close>×</button></div>
+    <div class="pad"><div class="searchbox"><span class="ico" data-icon="search"></span><input type="search" id="browse-q" data-i18n-ph="frame.search" placeholder="Search model, brand or shape"></div>
+      <div class="frame-grid" id="browse-grid"></div></div>
+  </div>
+</div>
+
+<!-- USB drives -->
+<div class="modal" id="usb-modal" hidden>
+  <div class="modal-card">
+    <div class="card-h"><span data-i18n="usb.title">Export to USB drive</span><button class="x" data-close>×</button></div>
+    <div class="pad"><div id="usb-list"></div>
+      <p class="muted small" data-i18n="usb.hint">The .plt file includes the machine calibration. On the cutter, open it from the UDisk menu.</p>
+      <div class="row end"><button class="btn btn-soft" id="usb-refresh"><span class="ico" data-icon="refresh"></span><span data-i18n="usb.refresh">Refresh</span></button></div></div>
+  </div>
+</div>
+
+<!-- Engineer PIN -->
+<div class="modal" id="pin-modal" hidden>
+  <div class="modal-card narrow">
+    <div class="card-h"><span data-i18n="eng.unlock">Engineer access</span><button class="x" data-close>×</button></div>
+    <form class="pad" id="pin-form"><div class="lbl" data-i18n="eng.pin">PIN</div>
+      <input type="password" id="pin-input" inputmode="numeric" autocomplete="off">
+      <div class="field-msg" id="pin-msg"></div>
+      <div class="row end"><button class="btn btn-primary" type="submit" data-i18n="eng.open">Open</button></div></form>
+  </div>
+</div>
+
+<!-- Engineer panel -->
+<div class="modal" id="eng-modal" hidden>
+  <div class="modal-card wide eng">
+    <div class="card-h"><span data-i18n="eng.title">Engineer calibration panel</span><button class="x" data-close>×</button></div>
+    <div class="tabs" id="eng-tabs">
+      <button data-tab="cal" class="on" data-i18n="eng.tabCal">Calibration</button>
+      <button data-tab="serial" data-i18n="eng.tabSerial">Serial &amp; HPGL</button>
+      <button data-tab="store" data-i18n="eng.tabStore">Defaults</button>
+      <button data-tab="cfg" data-i18n="eng.tabCfg">Config &amp; PIN</button>
+    </div>
+    <div class="pad eng-body">
+      <div data-tabpane="cal">
+        <div class="cutter-banner" id="e-cutter"></div>
+        <div class="eng-cal">
+          <div>
+            <div class="two">
+              <div><div class="lbl" data-i18n="eng.offX">Origin offset X (mm)</div><div class="spin sm" id="e-offx"></div></div>
+              <div><div class="lbl" data-i18n="eng.offY">Origin offset Y (mm)</div><div class="spin sm" id="e-offy"></div></div>
+            </div>
+            <div class="lbl" data-i18n="eng.rotation">Rotation</div>
+            <div class="seg" id="e-rot"><button data-v="0">0°</button><button data-v="90">90°</button><button data-v="180">180°</button><button data-v="270">270°</button></div>
+            <div class="row"><label class="check"><input type="checkbox" id="e-mx"><span data-i18n="eng.mirrorX">Mirror horizontally</span></label>
+              <label class="check"><input type="checkbox" id="e-my"><span data-i18n="eng.mirrorY">Mirror vertically</span></label></div>
+            <div class="two">
+              <div><div class="lbl" data-i18n="eng.scaleX">Scale X</div><div class="spin sm" id="e-sx"></div></div>
+              <div><div class="lbl" data-i18n="eng.scaleY">Scale Y</div><div class="spin sm" id="e-sy"></div></div>
+            </div>
+            <p class="small muted" id="e-footprint"></p>
+          </div>
+          <div>
+            <div class="lbl" data-i18n="eng.pattern">Calibration test pattern (blue test film)</div>
+            <div class="pattern" id="e-pattern"></div>
+            <div class="row wrap">
+              <button class="btn btn-soft" id="e-pat-dry"><span class="ico" data-icon="move"></span><span data-i18n="cut.dry">Dry run (knife up)</span></button>
+              <button class="btn btn-soft" id="e-pat-cut"><span class="ico" data-icon="scissors"></span><span data-i18n="eng.patCut">Cut pattern</span></button>
+              <button class="btn btn-soft" id="e-pat-usb"><span class="ico" data-icon="usb"></span><span data-i18n="eng.patUsb">Pattern to USB</span></button>
+            </div>
+            <p class="small muted" data-i18n="eng.patHint">Arrow points to the film's top edge; L and R mark the left and right film circles. Save before running the pattern.</p>
+          </div>
+        </div>
+      </div>
+      <div data-tabpane="serial" hidden>
+        <div class="three">
+          <div><div class="lbl" data-i18n="eng.baud">Baud rate</div><select id="e-baud"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
+          <div><div class="lbl" data-i18n="eng.flow">Flow control</div><select id="e-flow"><option value="none">None</option><option value="rtscts">RTS/CTS</option><option value="xonxoff">XON/XOFF</option><option value="dsrdtr">DSR/DTR</option></select></div>
+          <div><div class="lbl" data-i18n="eng.parity">Parity / stop bits</div><div class="row"><select id="e-parity"><option value="N">N</option><option value="E">E</option><option value="O">O</option></select><select id="e-stop"><option value="1">1</option><option value="2">2</option></select></div></div>
+          <div><div class="lbl" data-i18n="eng.chunk">Chunk size (bytes)</div><input type="number" id="e-chunk" min="16" max="4096"></div>
+          <div><div class="lbl" data-i18n="eng.delay">Delay between chunks (ms)</div><input type="number" id="e-delay" min="0" max="2000"></div>
+          <div><div class="lbl" data-i18n="eng.ppc">Points per PD command</div><input type="number" id="e-ppc" min="1" max="500"></div>
+        </div>
+        <div class="two">
+          <div><div class="lbl" data-i18n="eng.header">HPGL start</div><input type="text" id="e-head"></div>
+          <div><div class="lbl" data-i18n="eng.footer">HPGL end</div><input type="text" id="e-foot"></div>
+        </div>
+        <p class="small muted" data-i18n="eng.serialHint">Standard HPGL, absolute coordinates, 40 units per mm.</p>
+      </div>
+      <div data-tabpane="store" hidden>
+        <div class="two">
+          <div><div class="lbl" data-i18n="eng.defOffset">Default cut offset (mm)</div><div class="spin sm" id="e-defoff"></div></div>
+          <div><div class="lbl" data-i18n="eng.view">Sheet view</div><select id="e-view"><option value="wearer" data-i18n="eng.viewWearer">Wearer view (left lens on the left film)</option><option value="front" data-i18n="eng.viewFront">Front view (right lens on the left film)</option></select></div>
+        </div>
+      </div>
+      <div data-tabpane="cfg" hidden>
+        <div class="lbl" data-i18n="eng.profiles">Calibrated cutters</div>
+        <table class="grid profiles" id="e-profiles"><tbody></tbody></table>
+        <div class="two">
+          <div><div class="lbl" data-i18n="eng.exportImport">Machine config</div>
+            <div class="row"><button class="btn btn-soft" id="e-export"><span class="ico" data-icon="download"></span><span data-i18n="eng.export">Export config.json</span></button>
+            <label class="btn btn-soft"><span class="ico" data-icon="upload"></span><span data-i18n="eng.import">Import config</span><input type="file" id="e-import" accept=".json" hidden></label></div>
+            <p class="small muted" data-i18n="eng.exportHint">To set up another PC: import this file there, or put it next to the installer named myopreva-cutter-config.json.</p>
+            <p class="small muted" id="e-paths"></p></div>
+          <div><div class="lbl" data-i18n="eng.newPin">New PIN (4–12 digits)</div>
+            <div class="row"><input type="password" id="e-pin" inputmode="numeric" autocomplete="new-password"><button class="btn btn-soft" id="e-pin-save" data-i18n="eng.changePin">Change PIN</button></div></div>
+        </div>
+      </div>
+      <div class="field-msg" id="eng-msg"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" data-close data-i18n="eng.close">Close</button><button class="btn btn-primary" id="eng-save" data-i18n="eng.save">Save calibration</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="tip" id="tip" hidden></div>
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
