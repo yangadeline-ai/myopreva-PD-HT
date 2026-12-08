@@ -28,7 +28,9 @@ ShowLanguageDialog=auto
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
+#if FileExists(AddBackslash(SourcePath) + "ChineseSimplified.isl")
 Name: "zh"; MessagesFile: "ChineseSimplified.isl"
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

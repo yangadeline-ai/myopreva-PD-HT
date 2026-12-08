@@ -59,21 +59,23 @@ jobs:
           try {
             Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "$d\MicrosoftEdgeWebview2Setup.exe" -UseBasicParsing
           } catch { Write-Warning "WebView2 bootstrapper not downloaded: $_" }
-          try {
-            $page = Invoke-WebRequest -Uri "https://ftdichip.com/drivers/vcp-drivers/" -UseBasicParsing -UserAgent "Mozilla/5.0"
-            $link = ($page.Links | Where-Object { $_.href -match "CDM.*Setup.*\.(zip|exe)$" } | Select-Object -First 1).href
-            if (-not $link) { throw "setup link not found on the FTDI page" }
-            if ($link -notmatch "^https?://") { $link = "https://ftdichip.com$link" }
-            Write-Host "FTDI driver: $link"
-            if ($link -match "\.zip$") {
-              Invoke-WebRequest -Uri $link -OutFile "ftdi.zip" -UseBasicParsing -UserAgent "Mozilla/5.0"
+          # ftdichip.com pages sit behind a browser challenge, so try known direct download links.
+          $ftdi = @(
+            "https://ftdichip.com/wp-content/uploads/2021/08/CDM212364_Setup.zip",
+            "https://www.ftdichip.com/Drivers/CDM/CDM21228_Setup.zip"
+          )
+          foreach ($u in $ftdi) {
+            try {
+              Invoke-WebRequest -Uri $u -OutFile "ftdi.zip" -UseBasicParsing -UserAgent "Mozilla/5.0"
+              $head = [System.IO.File]::ReadAllBytes("ftdi.zip")[0..1]
+              if ($head[0] -ne 0x50 -or $head[1] -ne 0x4B) { throw "not a zip" }
               Expand-Archive "ftdi.zip" -DestinationPath "ftdi" -Force
               $exe = Get-ChildItem "ftdi" -Recurse -Filter "*.exe" | Select-Object -First 1
               Copy-Item $exe.FullName "$d\FTDI_CDM_Setup.exe"
-            } else {
-              Invoke-WebRequest -Uri $link -OutFile "$d\FTDI_CDM_Setup.exe" -UseBasicParsing -UserAgent "Mozilla/5.0"
-            }
-          } catch { Write-Warning "FTDI driver not bundled: $_" }
+              Write-Host "FTDI driver bundled from $u"
+              break
+            } catch { Write-Warning "FTDI driver from $u failed: $($_.Exception.Message)" }
+          }
           Get-ChildItem $d
 
       - name: Chinese installer language file
@@ -84,7 +86,15 @@ jobs:
           $langDir = Join-Path (Split-Path $iscc) "Languages"
           $src = Get-ChildItem $langDir -Recurse -Filter "ChineseSimplified.isl" -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($src) { Copy-Item $src.FullName "packaging\ChineseSimplified.isl" }
-          else { Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl" -OutFile "packaging\ChineseSimplified.isl" -UseBasicParsing }
+          else {
+            foreach ($u in @("https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl",
+                             "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl",
+                             "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_4_3/Files/Languages/Unofficial/ChineseSimplified.isl")) {
+              try { Invoke-WebRequest -Uri $u -OutFile "packaging\ChineseSimplified.isl" -UseBasicParsing; Write-Host "Chinese language file from $u"; break }
+              catch { Write-Warning "no Chinese language file at $u" }
+            }
+          }
+          # without the file the installer is English only (the app itself is still bilingual)
           "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build installer (Inno Setup)
