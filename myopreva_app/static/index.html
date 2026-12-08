@@ -363,11 +363,17 @@
           <div><div class="lbl" data-i18n="eng.delay">Delay between chunks (ms)</div><input type="number" id="e-delay" min="0" max="2000"></div>
           <div><div class="lbl" data-i18n="eng.ppc">Points per PD command</div><input type="number" id="e-ppc" min="1" max="500"></div>
         </div>
-        <div class="two">
-          <div><div class="lbl" data-i18n="eng.header">HPGL start</div><input type="text" id="e-head"></div>
-          <div><div class="lbl" data-i18n="eng.footer">HPGL end</div><input type="text" id="e-foot"></div>
+        <div class="three">
+          <div><div class="lbl" data-i18n="eng.arm">Arm command</div><input type="text" id="e-arm"></div>
+          <div><div class="lbl" data-i18n="eng.init">Init command</div><input type="text" id="e-init"></div>
+          <div><div class="lbl" data-i18n="eng.footer">Return / end</div><input type="text" id="e-foot"></div>
         </div>
-        <p class="small muted" data-i18n="eng.serialHint">Standard HPGL, absolute coordinates, 40 units per mm.</p>
+        <div class="three">
+          <div><div class="lbl" data-i18n="eng.force">Cutting force (FS)</div><input type="number" id="e-force" min="0" max="800" placeholder="—"></div>
+          <div><div class="lbl" data-i18n="eng.speed">Blade speed (VS)</div><input type="number" id="e-speed" min="0" max="1000" placeholder="—"></div>
+          <div><div class="lbl" data-i18n="eng.feedout">Eject film at end</div><label class="row"><input type="checkbox" id="e-feedout"> <span class="small muted" data-i18n="eng.feedoutHint">Send PG to push the film out when done</span></label></div>
+        </div>
+        <p class="small muted" data-i18n="eng.serialHint">Vendor X390C profile: arm the motors, then IN;PA; with force (FS) and speed (VS). 40 units per mm, absolute. Leave force/speed blank to omit them. Eject off keeps small film sheets in the cutter.</p>
         <div class="probe">
           <div class="row"><button class="btn btn-primary" id="e-probe" data-i18n="probe.start">Find cutter settings</button>
             <span class="small muted" data-i18n="probe.hint">Sends a small knife-up square at each speed until you see the head move.</span></div>

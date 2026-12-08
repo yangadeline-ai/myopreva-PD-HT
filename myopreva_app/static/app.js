@@ -812,7 +812,10 @@
     const s = d.serial;
     $("#e-baud").value = String(s.baudrate); $("#e-flow").value = s.flow_control; $("#e-parity").value = s.parity; $("#e-stop").value = String(s.stopbits);
     $("#e-chunk").value = s.chunk_size; $("#e-delay").value = s.chunk_delay_ms; $("#e-ppc").value = d.hpgl.points_per_command;
-    $("#e-head").value = d.hpgl.header; $("#e-foot").value = d.hpgl.footer;
+    $("#e-arm").value = d.hpgl.arm; $("#e-init").value = d.hpgl.init; $("#e-foot").value = d.hpgl.footer;
+    $("#e-force").value = d.hpgl.force == null ? "" : d.hpgl.force;
+    $("#e-speed").value = d.hpgl.speed == null ? "" : d.hpgl.speed;
+    $("#e-feedout").checked = !!d.hpgl.feed_out;
     spins.eDefOff.set(d.default_cut_offset); $("#e-view").value = d.view;
     $("#e-paths").textContent = d.config_path;
     const ban = $("#e-cutter");
@@ -849,7 +852,10 @@
         mirror_x: $("#e-mx").checked, mirror_y: $("#e-my").checked, scale_x: spins.eSx.get() || 1, scale_y: spins.eSy.get() || 1 },
       serial: { baudrate: Number($("#e-baud").value), flow_control: $("#e-flow").value, parity: $("#e-parity").value,
         stopbits: Number($("#e-stop").value), chunk_size: Number($("#e-chunk").value), chunk_delay_ms: Number($("#e-delay").value) },
-      hpgl: { header: $("#e-head").value, footer: $("#e-foot").value, points_per_command: Number($("#e-ppc").value), units_per_mm: 40 },
+      hpgl: { arm: $("#e-arm").value, init: $("#e-init").value, footer: $("#e-foot").value,
+        force: $("#e-force").value === "" ? null : Number($("#e-force").value),
+        speed: $("#e-speed").value === "" ? null : Number($("#e-speed").value),
+        feed_out: $("#e-feedout").checked, points_per_command: Number($("#e-ppc").value), units_per_mm: 40 },
       default_cut_offset: spins.eDefOff.get() || 0,
       view: $("#e-view").value
     };
