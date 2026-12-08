@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterator, List, Sequence, Tuple
+from typing import Iterator, List, Optional, Sequence, Tuple
 
 Point = Tuple[float, float]
 
@@ -12,11 +12,32 @@ UNITS_PER_MM = 40.0  # 0.025 mm per unit: command resolution, not cutting accura
 
 @dataclass
 class HpglOptions:
-    # The CUTTER-KX5-390C profile initialises with "IN;" and uses no SP (pen-select) command.
-    header: str = "IN;"
-    footer: str = "PU0,0;"
-    points_per_command: int = 40  # split long PD runs so small cutter buffers cope
+    """HPGL framing for the CUTTER-KX5-390C (vendor model X390C, profile ccdmm_com_base).
+
+    The vendor's SignMaster profile does not send a bare ``IN;``. It arms the motors
+    (``JKARMS;``) first, then initialises with plot-absolute (``IN;PA;``) and sets the
+    cutting force (``FS``) and speed (``VS``). Without the arm command the carriage servo
+    can stay disengaged, so only the film-feed roller moves. We deliberately omit the
+    vendor's trailing ``PG;`` (page advance): on a roll it nudges the media, but on a small
+    MyoPREVA film sheet it ejects the whole piece. ``feed_out`` re-enables ``PG;`` if wanted.
+    """
+    arm: str = "JKARMS;"            # engage the motors; empty string to skip
+    init: str = "IN;PA;"           # reset + plot-absolute
+    force: Optional[int] = 120      # FS<force>; cutting force (g), per-cutter tunable
+    speed: Optional[int] = 40       # VS<speed>; blade speed, per-cutter tunable
+    feed_out: bool = False          # True appends PG; to advance/eject the finished piece
+    footer: str = "PU0,0;"         # return the carriage to the origin
+    points_per_command: int = 40    # split long PD runs so small cutter buffers cope
     units_per_mm: float = UNITS_PER_MM
+
+    def header_commands(self) -> str:
+        """The startup string: arm, init, force and speed, as the vendor profile sends it."""
+        parts = [self.arm.strip(), self.init.strip()]
+        if self.force is not None:
+            parts.append(f"FS{int(self.force)};")
+        if self.speed is not None:
+            parts.append(f"VS{int(self.speed)};")
+        return "".join(p for p in parts if p)
 
 
 def to_units(p: Point, units_per_mm: float = UNITS_PER_MM) -> Tuple[int, int]:
@@ -32,7 +53,8 @@ def build(paths: Sequence[Sequence[Point]], *, dry_run: bool = False, closed: bo
     """
     pen = "PU" if dry_run else "PD"
     n = max(1, int(options.points_per_command))
-    out: List[str] = [options.header.strip()] if options.header.strip() else []
+    header = options.header_commands()
+    out: List[str] = [header] if header else []
     for path in paths:
         pts = [to_units(p, options.units_per_mm) for p in path]
         # drop consecutive duplicates (they add nothing and some cutters stall on zero moves)
@@ -52,6 +74,8 @@ def build(paths: Sequence[Sequence[Point]], *, dry_run: bool = False, closed: bo
         out.append("PU;")
     if options.footer.strip():
         out.append(options.footer.strip())
+    if options.feed_out:
+        out.append("PG;")
     return "\n".join(out) + "\n"
 
 

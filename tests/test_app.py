@@ -76,12 +76,27 @@ def test_calibration_validation():
 def test_hpgl_absolute_40_units_closed():
     out = build([[(0, 0), (10, 0), (10, 5)]], options=HpglOptions(points_per_command=2))
     lines = out.strip().split("\n")
-    assert lines[0] == "IN;"
+    # vendor X390C startup: arm motors, plot-absolute, force, speed
+    assert lines[0] == "JKARMS;IN;PA;FS120;VS40;"
     assert lines[1] == "PU0,0;"
     assert lines[2] == "PD400,0,400,200;"
     assert lines[3] == "PD0,0;"  # closes back to the start
     assert lines[4] == "PU;"
-    assert lines[-1] == "PU0,0;"
+    assert lines[-1] == "PU0,0;"  # return home, no PG so the film sheet stays put
+
+
+def test_hpgl_header_matches_vendor_and_is_tunable():
+    assert HpglOptions().header_commands() == "JKARMS;IN;PA;FS120;VS40;"
+    # per-cutter force/speed flow into the header
+    assert HpglOptions(force=200, speed=60).header_commands() == "JKARMS;IN;PA;FS200;VS60;"
+    # omitting force/speed (None) drops those commands; empty arm skips the arm command
+    assert HpglOptions(arm="", force=None, speed=None).header_commands() == "IN;PA;"
+
+
+def test_hpgl_feed_out_optional():
+    path = [(1, 1), (20, 1), (20, 20)]
+    assert "PG;" not in build([path])  # default keeps the film in the cutter
+    assert build([path], options=HpglOptions(feed_out=True)).strip().endswith("PG;")
 
 
 def test_hpgl_dry_run_never_lowers_knife():
@@ -248,7 +263,7 @@ def test_service_cut_records_history(service):
     wait_sent(service)
     assert service.cut_status()["state"] == "sent"
     sent = service._fake_port.data.decode()
-    assert sent.startswith("IN;") and "PD" in sent
+    assert sent.startswith("JKARMS;IN;PA;") and "PD" in sent
     assert service.history_get(r["job_id"])["status"] == "sent"
 
 
@@ -289,7 +304,7 @@ def test_usb_export(service, tmp_path, monkeypatch):
     r1 = service.usb_export(JOB, str(usb))
     r2 = service.usb_export(JOB, str(usb))
     assert os.path.basename(r1["path"]) == "A-100.plt" and os.path.basename(r2["path"]) == "A-100_2.plt"
-    assert open(r1["path"]).read().startswith("IN;")
+    assert open(r1["path"]).read().startswith("JKARMS;IN;PA;")
     assert service.history_get(r1["job_id"])["channel"] == "usb"
 
 

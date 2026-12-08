@@ -100,8 +100,15 @@ class AppConfig:
             self.serial = SerialSettings(**{k: merged[k] for k in SerialSettings.__dataclass_fields__}).validate()
         if "hpgl" in d:
             merged = {**asdict(self.hpgl), **(d["hpgl"] or {})}
+
+            def _opt_int(key: str) -> Optional[int]:
+                v = merged.get(key)
+                return None if v is None else int(v)
+
             self.hpgl = HpglOptions(
-                header=str(merged["header"]), footer=str(merged["footer"]),
+                arm=str(merged["arm"]), init=str(merged["init"]),
+                force=_opt_int("force"), speed=_opt_int("speed"),
+                feed_out=bool(merged["feed_out"]), footer=str(merged["footer"]),
                 points_per_command=max(1, min(500, int(merged["points_per_command"]))),
                 units_per_mm=float(merged["units_per_mm"]),
             )
