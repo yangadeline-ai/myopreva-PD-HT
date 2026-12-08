@@ -12,8 +12,9 @@ UNITS_PER_MM = 40.0  # 0.025 mm per unit: command resolution, not cutting accura
 
 @dataclass
 class HpglOptions:
-    header: str = "IN;PA;SP1;"
-    footer: str = "PU0,0;SP0;"
+    # The CUTTER-KX5-390C profile initialises with "IN;" and uses no SP (pen-select) command.
+    header: str = "IN;"
+    footer: str = "PU0,0;"
     points_per_command: int = 40  # split long PD runs so small cutter buffers cope
     units_per_mm: float = UNITS_PER_MM
 

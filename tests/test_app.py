@@ -76,12 +76,12 @@ def test_calibration_validation():
 def test_hpgl_absolute_40_units_closed():
     out = build([[(0, 0), (10, 0), (10, 5)]], options=HpglOptions(points_per_command=2))
     lines = out.strip().split("\n")
-    assert lines[0] == "IN;PA;SP1;"
+    assert lines[0] == "IN;"
     assert lines[1] == "PU0,0;"
     assert lines[2] == "PD400,0,400,200;"
     assert lines[3] == "PD0,0;"  # closes back to the start
     assert lines[4] == "PU;"
-    assert lines[-1] == "PU0,0;SP0;"
+    assert lines[-1] == "PU0,0;"
 
 
 def test_hpgl_dry_run_never_lowers_knife():
@@ -248,7 +248,7 @@ def test_service_cut_records_history(service):
     wait_sent(service)
     assert service.cut_status()["state"] == "sent"
     sent = service._fake_port.data.decode()
-    assert sent.startswith("IN;PA;SP1;") and "PD" in sent
+    assert sent.startswith("IN;") and "PD" in sent
     assert service.history_get(r["job_id"])["status"] == "sent"
 
 
@@ -405,9 +405,10 @@ def test_shared_import_once_per_file(datadir, tmp_path, monkeypatch):
 
 
 def test_probe_sends_knife_up_square_without_saving(service):
-    r = service.probe(38400, "rtscts")
+    r = service.probe(57600, "rtscts")
     wait_sent(service)
     sent = service._fake_port.data.decode()
     assert "PD" not in sent and "PU800,800" in sent
-    assert r["baudrate"] == 38400 and service.cfg.serial.baudrate == 9600
+    # probe must not persist: cfg keeps the default 38400 (the confirmed KX5-390C baud)
+    assert r["baudrate"] == 57600 and service.cfg.serial.baudrate == 38400
     assert len(service.probe_sequence()) == 18

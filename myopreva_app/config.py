@@ -26,11 +26,13 @@ def hash_pin(pin: str) -> str:
 @dataclass
 class SerialSettings:
     port: str = "auto"  # "auto" = first FTDI VID_0403/PID_6001 port, else e.g. "COM3"
-    baudrate: int = 9600
+    # Defaults match the vendor's SignMaster profile for the CUTTER-KX5-390C (listed there as
+    # X390C): 38400 baud, hardware RTS/CTS flow control, 8 data bits, no parity, 1 stop bit.
+    baudrate: int = 38400
     bytesize: int = 8
     parity: str = "N"
     stopbits: float = 1
-    flow_control: str = "none"
+    flow_control: str = "rtscts"
     chunk_size: int = 256  # bytes per write
     chunk_delay_ms: int = 20  # pause between chunks
     write_timeout_s: float = 10.0
