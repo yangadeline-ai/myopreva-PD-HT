@@ -150,6 +150,8 @@ def _routes(app: AppServer):
     route("GET", "/api/engineer")(eng(lambda q, b, m, h: s.engineer_get()))
     route("POST", "/api/engineer/config")(eng(lambda q, b, m, h: s.engineer_update(b)))
     route("POST", "/api/engineer/profile/delete")(eng(lambda q, b, m, h: s.delete_profile(str(b.get("key", "")))))
+    route("GET", "/api/engineer/probe")(eng(lambda q, b, m, h: {"sequence": s.probe_sequence()}))
+    route("POST", "/api/engineer/probe")(eng(lambda q, b, m, h: s.probe(b.get("baudrate", 9600), b.get("flow_control", "none"))))
     route("POST", "/api/engineer/pin")(eng(lambda q, b, m, h: (s.set_pin(str(b.get("pin", ""))), {"ok": True})[1]))
     route("GET", "/api/engineer/export")(eng(lambda q, b, m, h: s.export_config()))
     route("POST", "/api/engineer/import")(eng(lambda q, b, m, h: s.import_config(b.get("data") or {})))

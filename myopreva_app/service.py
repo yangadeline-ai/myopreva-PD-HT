@@ -359,5 +359,31 @@ class AppService:
             raise ServiceError(exc.code, str(exc)) from exc
         return {"progress": p.to_dict(), "bytes": len(data)}
 
+    # -- finding the cutter's serial settings when its panel menu is not available
+    PROBE_SEQUENCE = [(b, f) for f in ("none", "rtscts", "xonxoff")
+                      for b in (9600, 38400, 57600, 115200, 19200, 4800)]
+
+    def probe(self, baudrate: int, flow_control: str) -> Dict[str, Any]:
+        """Send a small knife-up square (10 mm, near the origin) with trial serial settings.
+
+        Nothing is saved: the person watches the head and saves the combination that moved it.
+        """
+        from dataclasses import replace
+
+        try:
+            trial = replace(self.cfg.serial, baudrate=int(baudrate), flow_control=str(flow_control)).validate()
+        except (ValueError, TypeError) as exc:
+            raise ServiceError("bad_setting", str(exc)) from exc
+        square = [[(20, 20), (30, 20), (30, 30), (20, 30), (20, 20)]]
+        data = build_hpgl(square, dry_run=True, closed=False, options=self.cfg.hpgl)
+        try:
+            p = self.cutter.start(data, trial, dry_run=True)
+        except CutterError as exc:
+            raise ServiceError(exc.code, str(exc)) from exc
+        return {"progress": p.to_dict(), "baudrate": trial.baudrate, "flow_control": trial.flow_control}
+
+    def probe_sequence(self) -> List[Dict[str, Any]]:
+        return [{"baudrate": b, "flow_control": f} for b, f in self.PROBE_SEQUENCE]
+
     def pattern_plt(self) -> str:
         return self._hpgl(calibration_pattern(SHEET), dry_run=False, closed=False)

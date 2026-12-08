@@ -368,6 +368,18 @@
           <div><div class="lbl" data-i18n="eng.footer">HPGL end</div><input type="text" id="e-foot"></div>
         </div>
         <p class="small muted" data-i18n="eng.serialHint">Standard HPGL, absolute coordinates, 40 units per mm.</p>
+        <div class="probe">
+          <div class="row"><button class="btn btn-primary" id="e-probe" data-i18n="probe.start">Find cutter settings</button>
+            <span class="small muted" data-i18n="probe.hint">Sends a small knife-up square at each speed until you see the head move.</span></div>
+          <div class="probe-box" id="probe-box" hidden>
+            <div class="strong" id="probe-text"></div>
+            <div class="small muted" id="probe-status"></div>
+            <div class="row"><button class="btn btn-primary" id="probe-yes" data-i18n="probe.yes">Yes, it moved</button>
+              <button class="btn btn-soft" id="probe-no" data-i18n="probe.no">No, try next</button>
+              <button class="btn btn-soft" id="probe-again" data-i18n="probe.again">Send again</button>
+              <button class="link" id="probe-stop" data-i18n="probe.stop">Stop</button></div>
+          </div>
+        </div>
       </div>
       <div data-tabpane="store" hidden>
         <div class="two">

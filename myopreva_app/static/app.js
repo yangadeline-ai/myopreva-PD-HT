@@ -871,6 +871,38 @@
       toast(t(mode === "dry_run" ? "cut.dryRunning" : "cut.sending", { pct: 0 }));
     } catch (e) { $("#eng-msg").textContent = errText(e); toast(errText(e), "err"); }
   }
+  // find the cutter's serial settings by watching the head
+  const probe = { seq: [], i: 0 };
+  function flowName(f) { return { none: "no flow control", rtscts: "RTS/CTS", xonxoff: "XON/XOFF", dsrdtr: "DSR/DTR" }[f] || f; }
+  async function probeSend() {
+    const c = probe.seq[probe.i];
+    if (!c) { $("#probe-text").textContent = t("probe.none"); $("#probe-status").textContent = ""; return; }
+    $("#probe-text").textContent = t("probe.trying", { n: probe.i + 1, total: probe.seq.length, baud: c.baudrate, flow: flowName(c.flow_control) });
+    $("#probe-status").textContent = "…";
+    try {
+      await eapi("/api/engineer/probe", c);
+      for (let k = 0; k < 40; k++) {
+        const p = await api("/api/cut/status");
+        if (p.state !== "sending") { $("#probe-status").textContent = p.state === "sent" ? t("probe.sent") : errText({ code: p.error_code, message: p.error }); break; }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch (e) { $("#probe-status").textContent = errText(e); }
+  }
+  $("#e-probe").onclick = async () => {
+    try { probe.seq = (await eapi("/api/engineer/probe")).sequence; } catch (e) { $("#eng-msg").textContent = errText(e); return; }
+    probe.i = 0; $("#probe-box").hidden = false; probeSend();
+  };
+  $("#probe-no").onclick = () => { probe.i++; probeSend(); };
+  $("#probe-again").onclick = () => probeSend();
+  $("#probe-stop").onclick = () => { $("#probe-box").hidden = true; };
+  $("#probe-yes").onclick = async () => {
+    const c = probe.seq[probe.i]; if (!c) return;
+    try {
+      fillEngineer(await eapi("/api/engineer/config", { serial: c }));
+      $("#probe-box").hidden = true;
+      toast(t("probe.saved", { baud: c.baudrate, flow: flowName(c.flow_control) }), "ok");
+    } catch (e) { $("#eng-msg").textContent = errText(e); }
+  };
   $("#e-pat-dry").onclick = () => runPattern("dry_run");
   $("#e-pat-cut").onclick = () => runPattern("cut");
   $("#e-pat-usb").onclick = () => openUsb((drive) => runPattern("usb", drive));

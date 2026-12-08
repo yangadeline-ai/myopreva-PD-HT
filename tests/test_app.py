@@ -402,3 +402,12 @@ def test_shared_import_once_per_file(datadir, tmp_path, monkeypatch):
     assert user1.config.cutter_profiles["FTX1"]["calibration"]["offset_x"] == 4
     user1.update({"cutter_profiles": {}})  # a later local change is not overwritten on restart
     assert ConfigStore(str(tmp_path / "u1.json")).config.cutter_profiles == {}
+
+
+def test_probe_sends_knife_up_square_without_saving(service):
+    r = service.probe(38400, "rtscts")
+    wait_sent(service)
+    sent = service._fake_port.data.decode()
+    assert "PD" not in sent and "PU800,800" in sent
+    assert r["baudrate"] == 38400 and service.cfg.serial.baudrate == 9600
+    assert len(service.probe_sequence()) == 18

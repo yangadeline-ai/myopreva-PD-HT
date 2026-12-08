@@ -325,3 +325,5 @@ input:focus, select:focus { border-color: var(--blue-600); box-shadow: 0 0 0 3px
   .tagline { font-size: 19px; padding-left: 14px; }
   .navbtn span[data-i18n] { display: none; }
 }
+.probe { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
+.probe-box { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--blue-50); }
