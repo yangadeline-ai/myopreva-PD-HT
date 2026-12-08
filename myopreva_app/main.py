@@ -51,8 +51,9 @@ def main(argv=None) -> int:
         except KeyboardInterrupt:
             return 0
 
-    window = webview.create_window(APP_NAME, server.url, width=1400, height=940, min_size=(1100, 760),
-                                   background_color="#F4F8FD")
+    # Open maximised so the whole screen fits on laptop displays (1366 x 768 and up).
+    window = webview.create_window(APP_NAME, server.url, width=1366, height=768, min_size=(1000, 600),
+                                   background_color="#F4F8FD", maximized=True)
 
     def pick_folder():
         res = window.create_file_dialog(webview.FOLDER_DIALOG)
